@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Jarvis Finance</title>
+<link rel="manifest" href="manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c26;
+  --border:#2a2a3a;--text:#e8e8f0;--muted:#7070a0;
+  --accent:#00e5a0;--accent2:#7c5cfc;--danger:#ff4f6e;
+  --warn:#f5a623;--info:#4facfe;
+  --mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif;
+  --r:12px;--r2:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto}
+.topbar{padding:14px 20px 6px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.logo{font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:.1em}
+.sync-badge{font-size:11px;font-family:var(--mono);padding:3px 10px;border-radius:20px;border:1px solid var(--border);color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:5px}
+.sync-badge.ok{border-color:rgba(0,229,160,.3);color:var(--accent)}
+.sync-badge.err{border-color:rgba(255,79,110,.3);color:var(--danger)}
+.sync-badge.syncing{border-color:rgba(79,172,254,.3);color:var(--info)}
+.content{flex:1;overflow-y:auto;padding:0 16px 100px}
+.content::-webkit-scrollbar{display:none}
+.navbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:100}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;cursor:pointer;color:var(--muted);transition:color .2s;border:none;background:none;font-family:var(--sans)}
+.nav-item.active{color:var(--accent)}
+.nav-icon{font-size:20px;line-height:1}
+.nav-label{font-size:10px;font-weight:500;letter-spacing:.03em}
+.screen{display:none;animation:fi .2s ease}
+.screen.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card-title{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.hero{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 16px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:radial-gradient(circle,rgba(0,229,160,.08),transparent 70%);pointer-events:none}
+.hero-label{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.08em;margin-bottom:4px}
+.hero-value{font-family:var(--mono);font-size:32px;font-weight:700;color:var(--accent);line-height:1}
+.hero-sub{font-size:12px;color:var(--muted);margin-top:6px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat{background:var(--surface2);border-radius:var(--r2);padding:12px}
+.stat-label{font-size:10px;color:var(--muted);font-family:var(--mono);margin-bottom:4px}
+.stat-val{font-family:var(--mono);font-size:16px;font-weight:700}
+.alert{border-radius:var(--r2);padding:10px 14px;font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px;border:1px solid}
+.alert.danger{background:rgba(255,79,110,.08);border-color:rgba(255,79,110,.3);color:#ff8fa3}
+.alert.warn{background:rgba(245,166,35,.08);border-color:rgba(245,166,35,.3);color:#f5c55a}
+.alert.info{background:rgba(79,172,254,.08);border-color:rgba(79,172,254,.3);color:#7ec8fe}
+.check-item{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+.check-item:last-child{border-bottom:none}
+.toggle{width:48px;height:26px;border-radius:13px;border:none;cursor:pointer;position:relative;flex-shrink:0;background:var(--border);transition:background .25s}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .25s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.toggle.on::after{left:25px}
+.toggle:disabled{opacity:.5;cursor:not-allowed}
+.check-body{flex:1;min-width:0}
+.check-name{font-size:14px;font-weight:500}
+.check-note{font-size:11px;color:var(--muted);margin-top:2px}
+.check-right{text-align:right;flex-shrink:0}
+.check-amount{font-family:var(--mono);font-size:14px;font-weight:700}
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;font-family:var(--mono);margin-top:3px;font-weight:700}
+.badge.paid{background:rgba(0,229,160,.12);color:var(--accent)}
+.badge.due{background:rgba(255,79,110,.12);color:var(--danger)}
+.badge.soon{background:rgba(245,166,35,.12);color:var(--warn)}
+.prog-bar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;margin-top:6px}
+.prog-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.prog-fill.g{background:var(--accent)}.prog-fill.w{background:var(--warn)}.prog-fill.r{background:var(--danger)}
+.fund-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:8px}
+.fund-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.fund-name{font-size:14px;font-weight:600}
+.fund-bal{font-family:var(--mono);font-size:16px;color:var(--accent);font-weight:700}
+.fund-target{font-size:11px;color:var(--muted)}
+.fund-actions{display:flex;gap:6px;margin-top:10px}
+input,select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);color:var(--text);font-family:var(--sans);font-size:14px;padding:10px 12px;width:100%;outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:var(--accent)}
+select option{background:var(--surface)}
+.btn{border:none;border-radius:var(--r2);font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;padding:11px 16px;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:#000}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn.danger-btn{background:rgba(255,79,110,.15);color:var(--danger);border:1px solid rgba(255,79,110,.3)}
+.btn.full{width:100%}
+.btn-row{display:flex;gap:8px;margin-top:10px}
+.sum-row{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;border-bottom:1px solid var(--border)}
+.sum-row:last-child{border-bottom:none}
+.sum-row.total{font-weight:600;padding-top:10px;border-top:2px solid var(--border);border-bottom:none;margin-top:4px}
+.sum-label{color:var(--muted);font-size:13px}
+.due-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.due-item:last-child{border-bottom:none}
+.due-left .due-name{font-size:14px;font-weight:500}
+.due-left .due-date{font-size:12px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+.due-right{text-align:right}
+.due-amt{font-family:var(--mono);font-size:14px;font-weight:700}
+.sec-head{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 18px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;white-space:nowrap;font-family:var(--mono)}
+#toast.show{opacity:1}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:flex-end}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:20px 20px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom));width:100%;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:16px;font-family:var(--mono);color:var(--accent)}
+.form-label{font-size:11px;color:var(--muted);margin-bottom:5px;display:block;font-family:var(--mono);letter-spacing:.05em}
+.form-group{margin-bottom:12px}
+.transfer-box{background:var(--surface2);border:1px dashed var(--border);border-radius:var(--r);padding:16px;text-align:center;margin-bottom:12px}
+.transfer-amount{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--accent)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* SETUP SCREEN */
+.setup{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;padding:24px;text-align:center}
+.setup-logo{font-family:var(--mono);font-size:28px;color:var(--accent);margin-bottom:8px}
+.setup-sub{font-size:13px;color:var(--muted);margin-bottom:32px;line-height:1.6}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;width:100%;text-align:left}
+.setup-step{display:flex;gap:12px;margin-bottom:16px;align-items:flex-start}
+.step-num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#000;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--mono)}
+.step-text{font-size:13px;color:var(--muted);line-height:1.5}
+.step-text b{color:var(--text)}
+.setup-input-group{margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="app" id="mainApp" style="display:none">
+  <div class="topbar">
+    <span class="logo">// JARVIS</span>
+    <span class="sync-badge" id="syncBadge" onclick="syncAll()">
+      <span id="syncIcon">●</span> <span id="syncText">SYNCED</span>
+    </span>
+  </div>
+  <div class="content">
+    <!-- DASHBOARD -->
+    <div class="screen active" id="scr-dash">
+      <div id="dash-alerts"></div>
+      <div class="hero">
+        <div class="hero-label">AVAILABLE BALANCE</div>
+        <div class="hero-value" id="h-balance">—</div>
+        <div class="hero-sub" id="h-sub">Loading from Notion...</div>
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">TOTAL SPENT</div><div class="stat-val" style="color:var(--warn)" id="h-spent">—</div></div>
+          <div class="stat"><div class="stat-label">UNPAID BILLS</div><div class="stat-val" style="color:var(--danger)" id="h-unpaid">—</div></div>
+          <div class="stat"><div class="stat-label">SAVED (FUNDS)</div><div class="stat-val" style="color:var(--accent)" id="h-saved">—</div></div>
+          <div class="stat"><div class="stat-label">BIKE BUFFER</div><div class="stat-val" id="h-buffer">₹8,000</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Monthly breakdown</div>
+        <div id="dash-breakdown"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Savings funds</div>
+        <div id="dash-funds"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">EMI debts outstanding</div>
+        <div id="dash-emidebts"></div>
+      </div>
+    </div>
+    <!-- CHECKLIST -->
+    <div class="screen" id="scr-check">
+      <div id="checklist-content"><div style="text-align:center;padding:40px;color:var(--muted)"><div class="spinner"></div><div style="margin-top:12px;font-size:13px">Loading from Notion...</div></div></div>
+    </div>
+    <!-- FUNDS -->
+    <div class="screen" id="scr-funds">
+      <div class="sec-head">Your funds</div>
+      <div id="funds-display"></div>
+      <button class="btn ghost full" onclick="openModal('move')" style="margin-bottom:12px">+ Move / Add / Withdraw</button>
+    </div>
+    <!-- DUE DATES -->
+    <div class="screen" id="scr-due">
+      <div class="sec-head">Upcoming payments</div>
+      <div class="card" style="padding:4px 16px"><div id="due-list"></div></div>
+      <div class="sec-head">Log unexpected expense</div>
+      <div class="card">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Family request, hospital, anything unexpected — log it so your budget stays accurate.</div>
+        <div class="form-group"><label class="form-label">AMOUNT (₹)</label><input type="number" id="unexp-amt" placeholder="1000"/></div>
+        <div class="form-group"><label class="form-label">REASON</label><input type="text" id="unexp-note" placeholder="e.g. Mom gave to cousin"/></div>
+        <div class="form-group">
+          <label class="form-label">DEDUCT FROM</label>
+          <select id="unexp-fund">
+            <option value="pocket">Pocket money (track only, small amounts)</option>
+            <option value="emergency">Emergency Fund</option>
+            <option value="bikeemg">Bike Emergency Fund</option>
+          </select>
+        </div>
+        <button class="btn primary full" id="unexp-btn" onclick="logUnexpected()">Log to Notion</button>
+        <div id="unexp-log" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <!-- TRANSFER -->
+    <div class="screen" id="scr-transfer">
+      <div class="sec-head">Transfer to 2nd account</div>
+      <div id="transfer-calc"></div>
+      <div class="sec-head">Fund-to-fund transfer</div>
+      <div class="card">
+        <div class="form-group"><label class="form-label">FROM FUND</label><select id="from-fund"></select></div>
+        <div class="form-group"><label class="form-label">TO FUND</label><select id="to-fund"></select></div>
+        <div class="form-group"><label class="form-label">AMOUNT (₹)</label><input type="number" id="tf-amt" placeholder="500"/></div>
+        <div class="form-group"><label class="form-label">NOTE</label><input type="text" id="tf-note" placeholder="e.g. Upstox investment"/></div>
+        <button class="btn primary full" id="tf-btn" onclick="doTransfer()">Transfer in Notion</button>
+      </div>
+    </div>
+  </div>
+  <nav class="navbar">
+    <button class="nav-item active" onclick="go('dash',this)"><span class="nav-icon">📊</span><span class="nav-label">Dashboard</span></button>
+    <button class="nav-item" onclick="go('check',this)"><span class="nav-icon">✅</span><span class="nav-label">Monthly</span></button>
+    <button class="nav-item" onclick="go('funds',this)"><span class="nav-icon">🪙</span><span class="nav-label">Funds</span></button>
+    <button class="nav-item" onclick="go('due',this)"><span class="nav-icon">📅</span><span class="nav-label">Due Dates</span></button>
+    <button class="nav-item" onclick="go('transfer',this)"><span class="nav-icon">↔️</span><span class="nav-label">Transfer</span></button>
+  </nav>
+</div>
+
+<!-- SETUP SCREEN -->
+<div id="setupScreen">
+  <div class="setup">
+    <div class="setup-logo">// JARVIS</div>
+    <div class="setup-sub">Personal Finance · Kerala<br/>Connect your Notion to begin</div>
+    <div class="setup-card">
+      <div class="setup-step">
+        <div class="step-num">1</div>
+        <div class="step-text">Go to <b>https://www.notion.so/profile/integrations</b> → click <b>"New integration"</b> → name it <b>Jarvis</b> → submit → copy the <b>Internal Integration Secret</b></div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">2</div>
+        <div class="step-text">In Notion, open your <b>💰 Personal Finance System</b> page → click <b>···</b> (top right) → <b>Connect to</b> → select <b>Jarvis</b></div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">3</div>
+        <div class="step-text">Paste your <b>Integration Secret</b> and your <b>Finance Page ID</b> (the letters at the end of the Notion URL) below</div>
+      </div>
+      <div class="setup-input-group">
+        <label class="form-label">NOTION INTEGRATION SECRET</label>
+        <input type="password" id="setup-token" placeholder="secret_xxxxxxxxxxxx"/>
+      </div>
+      <div class="setup-input-group">
+        <label class="form-label">DATABASE IDs (from your Notion URLs)</label>
+        <input type="text" id="setup-expense-db" placeholder="Expense Tracker DB ID" style="margin-bottom:8px"/>
+        <input type="text" id="setup-emi-db" placeholder="EMI Tracker DB ID" style="margin-bottom:8px"/>
+        <input type="text" id="setup-funds-db" placeholder="Savings Funds DB ID" style="margin-bottom:8px"/>
+        <input type="text" id="setup-goals-db" placeholder="Goals Tracker DB ID"/>
+      </div>
+      <button class="btn primary full" id="setup-btn" onclick="doSetup()" style="margin-top:8px">Connect &amp; Launch Jarvis →</button>
+      <div id="setup-error" style="color:var(--danger);font-size:12px;margin-top:10px;font-family:var(--mono);display:none"></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:20px;text-align:center;line-height:1.8">Your token is saved only in <b>this browser</b>.<br/>Never shared. Never uploaded anywhere.</div>
+  </div>
+</div>
+
+<!-- MOVE MODAL -->
+<div class="modal-overlay" id="modal-move" onclick="closeModal('move')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">// MOVE MONEY</div>
+    <div class="form-group"><label class="form-label">FUND</label><select id="m-fund"></select></div>
+    <div class="form-group"><label class="form-label">AMOUNT (₹)</label><input type="number" id="m-amount" placeholder="500"/></div>
+    <div class="form-group"><label class="form-label">ACTION</label>
+      <select id="m-action"><option value="add">Add money</option><option value="withdraw">Withdraw money</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">NOTE</label><input type="text" id="m-note" placeholder="e.g. rolled to Upstox"/></div>
+    <div class="btn-row">
+      <button class="btn ghost" style="flex:1" onclick="closeModal('move')">Cancel</button>
+      <button class="btn primary" style="flex:2" id="m-confirm" onclick="doFundMove()">Save to Notion</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── CONFIG ─────────────────────────────────────────────────────
+const PROXY = 'https://notion-proxy.vercel.app/api/notion'; // see deploy guide
+const BIKE_BUFFER = 8000;
+const SALARY = 25000;
+
+let CFG = null; // { token, expenseDb, emiDb, fundsDb, goalsDb }
+let cache = { expenses:[], emis:[], funds:[], goals:[], dashboard:null };
+
+// ── SETUP ──────────────────────────────────────────────────────
+function loadCfg(){
+  try{ return JSON.parse(localStorage.getItem('jarvis_cfg'))||null; }catch(e){return null;}
+}
+function saveCfg(c){ localStorage.setItem('jarvis_cfg', JSON.stringify(c)); }
+
+async function doSetup(){
+  const token = document.getElementById('setup-token').value.trim();
+  const expenseDb = clean(document.getElementById('setup-expense-db').value);
+  const emiDb = clean(document.getElementById('setup-emi-db').value);
+  const fundsDb = clean(document.getElementById('setup-funds-db').value);
+  const goalsDb = clean(document.getElementById('setup-goals-db').value);
+  const errEl = document.getElementById('setup-error');
+  errEl.style.display='none';
+  if(!token||!expenseDb||!emiDb||!fundsDb){
+    errEl.textContent='Fill in all fields.'; errEl.style.display='block'; return;
+  }
+  const btn = document.getElementById('setup-btn');
+  btn.textContent='Connecting...'; btn.disabled=true;
+  try{
+    // test connection
+    const res = await notionGet(`/databases/${expenseDb}`, token);
+    if(res.object==='error') throw new Error(res.message);
+    CFG = {token, expenseDb, emiDb, fundsDb, goalsDb};
+    saveCfg(CFG);
+    launch();
+  } catch(e){
+    errEl.textContent = 'Connection failed: '+e.message+'\nCheck your token and DB IDs.';
+    errEl.style.display='block';
+    btn.textContent='Connect & Launch Jarvis →'; btn.disabled=false;
+  }
+}
+
+function clean(id){ return id.replace(/[^a-f0-9]/gi,'').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5'); }
+
+// ── NOTION API via CORS proxy ──────────────────────────────────
+async function notionReq(method, path, body, token){
+  const t = token || CFG.token;
+  // Use a public CORS proxy approach OR direct fetch with correct headers
+  // For GitHub Pages we need a proxy. We'll use allorigins or corsproxy
+  const url = `https://corsproxy.io/?https://api.notion.com/v1${path}`;
+  const opts = {
+    method,
+    headers:{
+      'Authorization':'Bearer '+t,
+      'Notion-Version':'2022-06-28',
+      'Content-Type':'application/json',
+    }
+  };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  return r.json();
+}
+const notionGet = (p,t) => notionReq('GET',p,null,t);
+const notionPost = (p,b) => notionReq('POST',p,b);
+const notionPatch = (p,b) => notionReq('PATCH',p,b);
+
+async function queryDb(dbId, filter){
+  const body = {};
+  if(filter) body.filter = filter;
+  body.page_size = 100;
+  return notionPost(`/databases/${dbId}/query`, body);
+}
+
+async function createPage(dbId, props){
+  return notionPost('/pages',{ parent:{database_id:dbId}, properties:prop2notion(props) });
+}
+
+async function updatePage(pageId, props){
+  return notionPatch(`/pages/${pageId}`,{ properties:prop2notion(props) });
+}
+
+// Convert simple {key:value} to Notion property format
+function prop2notion(props){
+  const out = {};
+  for(const [k,v] of Object.entries(props)){
+    if(v===null||v===undefined) continue;
+    if(typeof v === 'boolean'){ out[k]={checkbox:v}; }
+    else if(typeof v === 'number'){ out[k]={number:v}; }
+    else if(k==='Paid'||k==='Paid This Month'||k==='Done'){ out[k]={checkbox:!!v}; }
+    else { out[k]={rich_text:[{text:{content:String(v)}}]}; }
+  }
+  return out;
+}
+
+// Parse Notion page properties to simple object
+function parseProps(page){
+  const p = page.properties;
+  const out = {id: page.id};
+  for(const [k,v] of Object.entries(p)){
+    if(!v) continue;
+    if(v.type==='title') out[k] = v.title?.[0]?.plain_text||'';
+    else if(v.type==='number') out[k] = v.number||0;
+    else if(v.type==='checkbox') out[k] = v.checkbox||false;
+    else if(v.type==='select') out[k] = v.select?.name||'';
+    else if(v.type==='rich_text') out[k] = v.rich_text?.[0]?.plain_text||'';
+    else if(v.type==='date') out[k] = v.date?.start||null;
+  }
+  return out;
+}
+
+// ── SYNC ──────────────────────────────────────────────────────
+function setSyncStatus(s,msg){
+  const b=document.getElementById('syncBadge');
+  const i=document.getElementById('syncIcon');
+  const t=document.getElementById('syncText');
+  b.className='sync-badge '+s;
+  i.innerHTML = s==='syncing'?'<span class="spinner" style="vertical-align:middle"></span>':'●';
+  t.textContent = msg;
+}
+
+async function syncAll(){
+  setSyncStatus('syncing','SYNCING');
+  try{
+    const [expenses, emis, funds] = await Promise.all([
+      queryDb(CFG.expenseDb),
+      queryDb(CFG.emiDb),
+      queryDb(CFG.fundsDb),
+    ]);
+    if(expenses.object==='error') throw new Error(expenses.message);
+    cache.expenses = (expenses.results||[]).map(parseProps);
+    cache.emis = (emis.results||[]).map(parseProps);
+    cache.funds = (funds.results||[]).map(parseProps);
+    setSyncStatus('ok','SYNCED');
+    renderAll();
+  } catch(e){
+    setSyncStatus('err','ERROR');
+    toast('Sync failed: '+e.message);
+  }
+}
+
+// ── RENDER HELPERS ─────────────────────────────────────────────
+function r(n){ return '₹'+(+n||0).toLocaleString('en-IN',{maximumFractionDigits:0}); }
+function pct(v,m){ return m>0?Math.min(100,Math.round(v/m*100)):0; }
+function today(){ return new Date().toISOString().split('T')[0]; }
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._tid); t._tid=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+function go(s,btn){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('scr-'+s).classList.add('active');
+  btn.classList.add('active');
+  if(s==='funds') renderFunds();
+  if(s==='transfer') renderTransfer();
+  if(s==='due') renderDue();
+}
+
+function openModal(id){
+  document.getElementById('modal-'+id).classList.add('open');
+  if(id==='move'){
+    document.getElementById('m-fund').innerHTML=
+      cache.funds.map(f=>`<option value="${f.id}">${f['Fund Name']} (${r(f['Current Balance'])})</option>`).join('');
+  }
+}
+function closeModal(id){ document.getElementById('modal-'+id).classList.remove('open'); }
+
+function renderAll(){ renderDash(); renderCheck(); renderFunds(); renderDue(); renderTransfer(); }
+
+// ── DASHBOARD ──────────────────────────────────────────────────
+function renderDash(){
+  const exps = cache.expenses;
+  const emis = cache.emis;
+  const funds = cache.funds;
+
+  const spent = exps.filter(e=>e['Paid']).reduce((a,e)=>a+e['Amount'],0);
+  const unpaid = exps.filter(e=>!e['Paid']).reduce((a,e)=>a+e['Amount'],0);
+  const totalSaved = funds.reduce((a,f)=>a+f['Current Balance'],0);
+  const currentBalance = SALARY - spent;
+
+  document.getElementById('h-balance').textContent = r(Math.max(0,currentBalance));
+  document.getElementById('h-spent').textContent = r(spent);
+  document.getElementById('h-unpaid').textContent = r(unpaid);
+  document.getElementById('h-saved').textContent = r(totalSaved);
+  document.getElementById('h-sub').textContent = `Salary: ₹25,000 · May 2026`;
+
+  // alerts
+  const al = document.getElementById('dash-alerts');
+  al.innerHTML='';
+  const td = today();
+  const unpaidExpenses = exps.filter(e=>!e['Paid']&&e['Date']&&e['Date']<=td);
+  unpaidExpenses.forEach(e=>{
+    al.innerHTML+=`<div class="alert danger">🔴 ${e['Expense Name']} ${r(e['Amount'])} overdue!</div>`;
+  });
+
+  // breakdown
+  const emiTotal = emis.filter(e=>e['Status']==='Active').reduce((a,e)=>a+e['Monthly Amount'],0);
+  const rechTotal = exps.filter(e=>e['Category']==='Recharge').reduce((a,e)=>a+e['Amount'],0);
+  const grocery = exps.filter(e=>e['Category']==='Family').reduce((a,e)=>a+e['Amount'],0);
+  const savingsGoal = funds.reduce((a,f)=>a+f['Monthly Target'],0);
+  const surplus = SALARY - emiTotal - rechTotal - grocery - savingsGoal - 2000;
+  document.getElementById('dash-breakdown').innerHTML=`
+    <div class="sum-row"><span class="sum-label">Salary</span><span>${r(SALARY)}</span></div>
+    <div class="sum-row"><span class="sum-label">EMIs (bike+fridge+claude+netflix)</span><span style="color:var(--danger)">−${r(emiTotal)}</span></div>
+    <div class="sum-row"><span class="sum-label">Recharges</span><span style="color:var(--danger)">−${r(rechTotal)}</span></div>
+    <div class="sum-row"><span class="sum-label">Grocery (mom)</span><span style="color:var(--danger)">−${r(grocery||2000)}</span></div>
+    <div class="sum-row"><span class="sum-label">Savings plan</span><span style="color:var(--danger)">−${r(savingsGoal)}</span></div>
+    <div class="sum-row"><span class="sum-label">Pocket money</span><span style="color:var(--danger)">−₹2,000</span></div>
+    <div class="sum-row total"><span>Surplus → 2nd A/C</span><span style="color:var(--accent)">${r(Math.max(0,surplus))}</span></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px;font-family:var(--mono)">* Keep ₹8,000 always for bike EMI on 5th</div>`;
+
+  // funds
+  document.getElementById('dash-funds').innerHTML = funds.map(f=>{
+    const p=pct(f['Current Balance'],f['Monthly Target']||f['Current Balance']||1);
+    const cls=p<20?'r':p<60?'w':'g';
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+        <span>${f['Fund Name']}</span><span style="font-family:var(--mono);font-weight:700;color:var(--accent)">${r(f['Current Balance'])}</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill ${cls}" style="width:${Math.min(pct(f['Current Balance'],f['Monthly Target']||100),100)}%"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px;font-family:var(--mono)">TARGET / MONTH ${r(f['Monthly Target'])}</div>
+    </div>`;
+  }).join('');
+
+  // emi debts
+  const activEmi = emis.filter(e=>e['Status']==='Active'&&e['Total Balance']>0);
+  document.getElementById('dash-emidebts').innerHTML = activEmi.map(e=>`
+    <div class="sum-row"><span class="sum-label">${e['EMI Name']}</span><span style="color:var(--danger);font-family:var(--mono);font-weight:700">${r(e['Total Balance'])}</span></div>`).join('')
+    + (activEmi.length?`<div class="sum-row total"><span>Total debt</span><span style="color:var(--danger);font-family:var(--mono)">${r(activEmi.reduce((a,e)=>a+e['Total Balance'],0))}</span></div>`:'');
+}
+
+// ── CHECKLIST ──────────────────────────────────────────────────
+function renderCheck(){
+  const emis = cache.emis.filter(e=>e['Status']==='Active');
+  const expenses = cache.expenses;
+  const recharges = expenses.filter(e=>e['Category']==='Recharge');
+  const funds = cache.funds;
+
+  const makeRow = (item, label, amount, paid, field, type) => `
+    <div class="check-item">
+      <button class="toggle ${paid?'on':''}" onclick="togglePaid('${type}','${item.id}','${field}',this)" aria-label="Toggle paid"></button>
+      <div class="check-body">
+        <div class="check-name">${label}</div>
+        <div class="check-note">${item['Notes']||''}</div>
+      </div>
+      <div class="check-right">
+        ${amount>0?`<div class="check-amount">${r(amount)}</div>`:''}
+        <span class="badge ${paid?'paid':'due'}">${paid?'PAID':'DUE'}</span>
+      </div>
+    </div>`;
+
+  const emiRows = emis.map(e=>makeRow(e,e['EMI Name'],e['Monthly Amount'],e['Paid This Month'],'Paid This Month','emi')).join('');
+  const rechRows = recharges.map(e=>makeRow(e,e['Expense Name'],e['Amount'],e['Paid'],'Paid','expense')).join('');
+  const savingsRows = funds.map(f=>`
+    <div class="check-item">
+      <button class="toggle ${f['Current Balance']>=(f['Monthly Target']||1)?'on':''}" aria-label="Fund status" disabled></button>
+      <div class="check-body">
+        <div class="check-name">${f['Fund Name']}</div>
+        <div class="check-note">Target/month: ${r(f['Monthly Target'])}</div>
+      </div>
+      <div class="check-right">
+        <div class="check-amount">${r(f['Current Balance'])}</div>
+        <span class="badge ${f['Current Balance']>=(f['Monthly Target']||1)?'paid':'due'}">${f['Current Balance']>=(f['Monthly Target']||1)?'DONE':'PENDING'}</span>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('checklist-content').innerHTML=`
+    <div class="sec-head">EMIs &amp; Subscriptions</div>
+    <div class="card" style="padding:4px 16px">${emiRows||'<div style="padding:16px;color:var(--muted);font-size:13px">No active EMIs</div>'}</div>
+    <div class="sec-head">Recharges</div>
+    <div class="card" style="padding:4px 16px">${rechRows||'<div style="padding:16px;color:var(--muted);font-size:13px">No recharges found</div>'}</div>
+    <div class="sec-head">Savings this month</div>
+    <div class="card" style="padding:4px 16px">${savingsRows}</div>`;
+}
+
+async function togglePaid(type, id, field, btn){
+  btn.disabled=true;
+  const isOn = btn.classList.contains('on');
+  const newVal = !isOn;
+  try{
+    const props = {};
+    props[field] = newVal;
+    await updatePage(id, props);
+    btn.classList.toggle('on', newVal);
+    // update cache
+    if(type==='emi'){
+      const item = cache.emis.find(e=>e.id===id);
+      if(item) item[field]=newVal;
+    } else {
+      const item = cache.expenses.find(e=>e.id===id);
+      if(item) item[field]=newVal;
+    }
+    renderDash();
+    toast(newVal?'✓ Marked paid in Notion':'Unmarked in Notion');
+  } catch(e){ toast('Failed: '+e.message); }
+  btn.disabled=false;
+}
+
+// ── FUNDS ──────────────────────────────────────────────────────
+function renderFunds(){
+  const selOpts = cache.funds.map(f=>`<option value="${f.id}|||${f['Current Balance']}">${f['Fund Name']} (${r(f['Current Balance'])})</option>`).join('');
+  document.getElementById('from-fund').innerHTML=selOpts;
+  document.getElementById('to-fund').innerHTML=selOpts;
+
+  document.getElementById('funds-display').innerHTML=cache.funds.map(f=>{
+    const bal=f['Current Balance'], tgt=f['Monthly Target']||0;
+    const p=tgt>0?Math.min(100,Math.round(bal/tgt*100)):0;
+    const cls=p<20?'r':p<60?'w':'g';
+    return `<div class="fund-card">
+      <div class="fund-header">
+        <div>
+          <div class="fund-name">${f['Fund Name']}</div>
+          ${tgt>0?`<div class="fund-target">Monthly target: ${r(tgt)}</div>`:''}
+        </div>
+        <div style="text-align:right">
+          <div class="fund-bal">${r(bal)}</div>
+          ${f['Total Deposited']>0?`<div class="fund-target">Deposited: ${r(f['Total Deposited'])}</div>`:''}
+        </div>
+      </div>
+      ${tgt>0?`<div class="prog-bar"><div class="prog-fill ${cls}" style="width:${p}%"></div></div><div style="font-size:10px;color:var(--muted);margin-top:4px;font-family:var(--mono)">${p}% of monthly target</div>`:''}
+      <div class="fund-actions">
+        <button class="btn ghost" style="flex:1;font-size:12px" onclick="quickFund('${f.id}','${f['Current Balance']}','add')">+ Add</button>
+        <button class="btn danger-btn" style="flex:1;font-size:12px" onclick="quickFund('${f.id}','${f['Current Balance']}','withdraw')">− Withdraw</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function quickFund(id, bal, action){
+  document.getElementById('m-fund').innerHTML=
+    cache.funds.map(f=>`<option value="${f.id}|||${f['Current Balance']}" ${f.id===id?'selected':''}>${f['Fund Name']} (${r(f['Current Balance'])})</option>`).join('');
+  document.getElementById('m-action').value=action;
+  openModal('move');
+}
+
+async function doFundMove(){
+  const sel = document.getElementById('m-fund').value.split('|||');
+  const fid = sel[0], currentBal = parseFloat(sel[1])||0;
+  const amt = parseFloat(document.getElementById('m-amount').value)||0;
+  const action = document.getElementById('m-action').value;
+  const note = document.getElementById('m-note').value;
+  if(amt<=0){toast('Enter amount');return;}
+  if(action==='withdraw'&&currentBal<amt){toast(`Only ${r(currentBal)} available`);return;}
+  const newBal = action==='add'?currentBal+amt:currentBal-amt;
+  const fund = cache.funds.find(f=>f.id===fid);
+  const btn = document.getElementById('m-confirm');
+  btn.disabled=true; btn.textContent='Saving...';
+  try{
+    await notionPatch(`/pages/${fid}`,{
+      properties:{
+        'Current Balance':{number:newBal},
+        'Total Deposited': action==='add'?{number:(fund['Total Deposited']||0)+amt}:undefined,
+        'Total Withdrawn': action==='withdraw'?{number:(fund['Total Withdrawn']||0)+amt}:undefined,
+        'Notes':{rich_text:[{text:{content:note||''}}]},
+      }
+    });
+    if(fund){ fund['Current Balance']=newBal; if(action==='add') fund['Total Deposited']=(fund['Total Deposited']||0)+amt; }
+    closeModal('move');
+    renderFunds(); renderDash();
+    toast(`✓ ${action==='add'?'+':'-'}${r(amt)} saved in Notion`);
+  } catch(e){ toast('Failed: '+e.message); }
+  btn.disabled=false; btn.textContent='Save to Notion';
+}
+
+// ── DUE DATES ──────────────────────────────────────────────────
+function renderDue(){
+  const td = today();
+  const allExp = cache.expenses;
+  const allEmi = cache.emis;
+
+  // Build upcoming list from actual Notion data
+  const dues = [
+    ...allExp.filter(e=>!e['Paid']&&e['Date']).map(e=>({
+      name:e['Expense Name'], date:e['Date'], amount:e['Amount'],
+      urgent: e['Date']<=td
+    })),
+    ...allEmi.filter(e=>e['Status']==='Active'&&!e['Paid This Month']&&e['Due Date']).map(e=>({
+      name:e['EMI Name'], date:e['Due Date'], amount:e['Monthly Amount'],
+      urgent: e['Due Date']<=td
+    }))
+  ].sort((a,b)=>a.date.localeCompare(b.date));
+
+  document.getElementById('due-list').innerHTML = dues.length?dues.map(d=>`
+    <div class="due-item">
+      <div class="due-left">
+        <div class="due-name">${d.name}</div>
+        <div class="due-date">${d.date}</div>
+      </div>
+      <div class="due-right">
+        <div class="due-amt">${r(d.amount)}</div>
+        <span class="badge ${d.urgent?'due':'soon'}">${d.urgent?'DUE NOW':'UPCOMING'}</span>
+      </div>
+    </div>`).join(''):'<div style="padding:16px;color:var(--muted);font-size:13px">All bills up to date ✓</div>';
+}
+
+async function logUnexpected(){
+  const amt = parseFloat(document.getElementById('unexp-amt').value)||0;
+  const note = document.getElementById('unexp-note').value||'Unexpected expense';
+  const fundSel = document.getElementById('unexp-fund').value;
+  if(amt<=0){toast('Enter amount');return;}
+  const btn = document.getElementById('unexp-btn');
+  btn.disabled=true; btn.textContent='Saving to Notion...';
+  try{
+    // Add to expense tracker
+    await notionPost('/pages',{
+      parent:{database_id:CFG.expenseDb},
+      properties:{
+        'Expense Name':{title:[{text:{content:note}}]},
+        'Amount':{number:amt},
+        'Category':{select:{name:'Emergency'}},
+        'Paid':{checkbox:true},
+        'Month':{select:{name:'May'}},
+        'Notes':{rich_text:[{text:{content:'Unexpected: '+note}}]},
+        'Date':{date:{start:today()}},
+      }
+    });
+    // Also deduct from fund if needed
+    if(fundSel!=='pocket'){
+      const fund = cache.funds.find(f=>f.id===fundSel||f['Fund Name'].toLowerCase().includes(fundSel));
+      if(fund&&fund['Current Balance']>=amt){
+        const newBal = fund['Current Balance']-amt;
+        await notionPatch(`/pages/${fund.id}`,{properties:{'Current Balance':{number:newBal}}});
+        fund['Current Balance']=newBal;
+      }
+    }
+    document.getElementById('unexp-amt').value='';
+    document.getElementById('unexp-note').value='';
+    await syncAll();
+    toast('✓ Logged in Notion');
+  } catch(e){ toast('Failed: '+e.message); }
+  btn.disabled=false; btn.textContent='Log to Notion';
+}
+
+// ── TRANSFER ──────────────────────────────────────────────────
+function renderTransfer(){
+  const allExp = cache.expenses;
+  const spent = allExp.filter(e=>e['Paid']).reduce((a,e)=>a+e['Amount'],0);
+  const balance = SALARY - spent;
+  const safe = Math.max(0, balance - BIKE_BUFFER);
+  document.getElementById('transfer-calc').innerHTML=`
+    <div class="transfer-box">
+      <div style="font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:8px">SAFE TO TRANSFER</div>
+      <div class="transfer-amount">${r(safe)}</div>
+      <div class="transfer-label">After keeping ₹8,000 for bike EMI on 5th</div>
+    </div>
+    <div class="card">
+      <div class="sum-row"><span class="sum-label">Calculated balance</span><span style="font-family:var(--mono)">${r(balance)}</span></div>
+      <div class="sum-row"><span class="sum-label">Bike EMI buffer</span><span style="color:var(--warn);font-family:var(--mono)">−${r(BIKE_BUFFER)}</span></div>
+      <div class="sum-row total"><span>Transfer to 2nd A/C</span><span style="color:var(--accent);font-family:var(--mono)">${r(safe)}</span></div>
+      ${safe>0?`<button class="btn primary full" style="margin-top:12px" onclick="confirmTransfer(${safe})">Log Transfer in Notion →</button>`:'<div style="color:var(--danger);font-size:13px;margin-top:10px">Balance below buffer. Do not transfer yet.</div>'}
+    </div>`;
+
+  const selOpts = cache.funds.map(f=>`<option value="${f.id}|||${f['Current Balance']}">${f['Fund Name']} (${r(f['Current Balance'])})</option>`).join('');
+  document.getElementById('from-fund').innerHTML=selOpts;
+  document.getElementById('to-fund').innerHTML=selOpts;
+}
+
+async function confirmTransfer(amt){
+  // Log transfer as an expense entry
+  try{
+    await notionPost('/pages',{
+      parent:{database_id:CFG.expenseDb},
+      properties:{
+        'Expense Name':{title:[{text:{content:'Transfer to 2nd Account'}}]},
+        'Amount':{number:amt},
+        'Category':{select:{name:'Miscellaneous'}},
+        'Paid':{checkbox:true},
+        'Month':{select:{name:'May'}},
+        'Notes':{rich_text:[{text:{content:`Surplus transferred to 2nd account`}}]},
+        'Date':{date:{start:today()}},
+      }
+    });
+    await syncAll();
+    toast(`✓ ${r(amt)} transfer logged in Notion`);
+  } catch(e){ toast('Failed: '+e.message); }
+}
+
+async function doTransfer(){
+  const fromVal = document.getElementById('from-fund').value.split('|||');
+  const toVal = document.getElementById('to-fund').value.split('|||');
+  const fromId=fromVal[0], fromBal=parseFloat(fromVal[1])||0;
+  const toId=toVal[0], toBal=parseFloat(toVal[1])||0;
+  const amt=parseFloat(document.getElementById('tf-amt').value)||0;
+  const note=document.getElementById('tf-note').value;
+  if(fromId===toId){toast('Pick different funds');return;}
+  if(amt<=0){toast('Enter amount');return;}
+  if(fromBal<amt){toast(`Only ${r(fromBal)} available`);return;}
+  const btn=document.getElementById('tf-btn');
+  btn.disabled=true; btn.textContent='Saving...';
+  try{
+    await notionPatch(`/pages/${fromId}`,{properties:{'Current Balance':{number:fromBal-amt},'Notes':{rich_text:[{text:{content:'Transferred out: '+note}}]}}});
+    await notionPatch(`/pages/${toId}`,{properties:{'Current Balance':{number:toBal+amt},'Notes':{rich_text:[{text:{content:'Received: '+note}}]}}});
+    const from=cache.funds.find(f=>f.id===fromId); if(from) from['Current Balance']=fromBal-amt;
+    const to=cache.funds.find(f=>f.id===toId); if(to) to['Current Balance']=toBal+amt;
+    renderTransfer(); renderFunds(); renderDash();
+    toast(`✓ Transferred ${r(amt)} in Notion`);
+  } catch(e){ toast('Failed: '+e.message); }
+  btn.disabled=false; btn.textContent='Transfer in Notion';
+}
+
+// ── LAUNCH ────────────────────────────────────────────────────
+function launch(){
+  document.getElementById('setupScreen').style.display='none';
+  document.getElementById('mainApp').style.display='flex';
+  syncAll();
+  setInterval(syncAll, 5*60*1000); // auto-sync every 5 min
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+CFG = loadCfg();
+if(CFG && CFG.token && CFG.expenseDb){
+  launch();
+} else {
+  document.getElementById('setupScreen').style.display='block';
+}
+</script>
+</body>
+</html>

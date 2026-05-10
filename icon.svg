@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="40" fill="#0a0a0f"/>
+  <rect x="16" y="16" width="160" height="160" rx="30" fill="#13131a" stroke="#2a2a3a" stroke-width="1"/>
+  <text x="96" y="115" font-size="72" text-anchor="middle" font-family="monospace">💰</text>
+  <text x="96" y="148" font-size="14" text-anchor="middle" fill="#00e5a0" font-family="monospace" letter-spacing="3">JARVIS</text>
+</svg>
